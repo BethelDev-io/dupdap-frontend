@@ -169,6 +169,9 @@ Notes:
 
 ## Handsoff notes
 
+<!-- handsoff-issue-1050 -->
+- #1050: testing: no accessibility test for the webhook creation form — ARIA labels and form association untested
+
 <!-- handsoff-issue-1022 -->
 - #1022: dashboard: analytics chart tooltips do not show absolute values — only percentages shown
 
