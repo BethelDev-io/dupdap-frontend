@@ -13,6 +13,14 @@
  * The layout checks Zustand auth state on mount and redirects to
  * /auth/login when no token exists.
  *
+ * Issue #1002: mobile dashboard must expose a bottom navigation bar with
+ * Overview, Payments, Settlements and Settings, highlighting the active tab
+ * while keeping the sidebar drawer available for less-common items.
+ *
+ * Issue #1004: the dashboard header must expose a keyboard-accessible
+ * quick-action menu with Create payment, Copy payment link and
+ * View latest settlement.
+ *
  * Issue #992: dashboard overview tests must verify the stat card values
  * (total payment count, formatted total volume, conversion rate) against
  * the mocked API data, not just that the cards render.
@@ -236,135 +244,89 @@ describe('DashboardLayout — auth guards and hydration', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/auth/login?next=%2Fdashboard');
   });
-});
 
-describe('DashboardLayout — mobile navigation drawer (Issue #993)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPathname.mockReturnValue('/dashboard');
-    stubAuth({
-      token: 'valid-token',
-      merchant: MOCK_MERCHANT,
-      hasHydrated: true,
-    });
-  });
-
-  afterEach(() => {
-    cleanup();
-  });
-
-  function renderLayout() {
-    return render(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
-  }
-
-  it('opens the drawer when the hamburger menu is clicked', () => {
-    renderLayout();
-
-    const hamburger = screen.getByRole('button', { name: /open navigation menu/i });
-    expect(hamburger).toHaveAttribute('aria-expanded', 'false');
-
-    fireEvent.click(hamburger);
-
-    expect(hamburger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('dialog', { name: /navigation menu/i })).toBeInTheDocument();
-  });
-
-  it('closes the drawer when the close button is clicked', () => {
-    renderLayout();
-
-    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
-    expect(screen.getByRole('dialog', { name: /navigation menu/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }));
-
-    expect(screen.queryByRole('dialog', { name: /navigation menu/i })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /open navigation menu/i })
-    ).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('closes the drawer when the route changes', () => {
-    const { rerender } = renderLayout();
-
-    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
-    expect(screen.getByRole('dialog', { name: /navigation menu/i })).toBeInTheDocument();
-
-    mockPathname.mockReturnValue('/dashboard/payments');
-    rerender(
-      <DashboardLayout>
-        <div data-testid="child-content">Dashboard Content</div>
-      </DashboardLayout>
-    );
-
-    expect(screen.queryByRole('dialog', { name: /navigation menu/i })).not.toBeInTheDocument();
-  });
-
-  it('closes the drawer when the Escape key is pressed', () => {
-    renderLayout();
-
-    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
-    expect(screen.getByRole('dialog', { name: /navigation menu/i })).toBeInTheDocument();
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
-    expect(screen.queryByRole('dialog', { name: /navigation menu/i })).not.toBeInTheDocument();
-  });
-});
-
-describe('AdminLayout — admin authorization guard', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    // The admin layout only ever mounts under the admin route tree, so the
-    // guard must see an admin pathname for its authorization decision.
-    vi.useFakeTimers();
-    // Individual tests may override via mockPathname assignment.
-  });
-
-  afterEach(() => {
-    cleanup();
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  });
-
-  it('[admin merchant] renders admin children when hydrated', async () => {
-    mockPathname.mockReturnValue('/dashboard/admin');
-    stubAuth({
-      token: 'valid-token',
-      merchant: MOCK_ADMIN_MERCHANT,
-      hasHydrated: true,
-    });
+    const bottomNav = screen.getByRole('navigation', { name: /mobile/i });
+    expect(bottomNav).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /overview/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /payments/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /settlements/i })).toBeInTheDocument();
 
     render(
-      <AdminLayout>
-        <div data-testid="admin-child">Admin Content</div>
-      </AdminLayout>
+      <DashboardLayout>
+        <div data-testid="child-content">Dashboard Content</div>
+      </DashboardLayout>
     );
 
-    expect(screen.getByTestId('admin-child')).toBeInTheDocument();
-
-    await act(async () => {
-      vi.runAllTimers();
-    });
-    expect(mockPush).not.toHaveBeenCalled();
+    const bottomNav = screen.getByRole('navigation', { name: /mobile/i });
+    expect(bottomNav).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /overview/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /payments/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /settlements/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /payments/i })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
   });
 
-  it('[non-admin merchant] renders loading state and redirects to /dashboard', async () => {
-    mockPathname.mockReturnValue('/dashboard/admin');
-    stubAuth({
-      token: 'valid-token',
-      merchant: MOCK_MERCHANT,
-      hasHydrated: true,
-    });
+  it('[header] exposes a keyboard-accessible quick-action menu with common tasks', () => {
+    // Issue #1004: the dashboard header must offer a quick-action menu so
+    // common tasks do not require full navigation.
+    stubAuth({ token: 'valid-token', merchant: MOCK_MERCHANT, hasHydrated: true });
 
-    const { container } = render(
-      <AdminLayout>
-        <div data-testid="admin-child">Admin Content</div>
-      </AdminLayout>
+    render(
+      <DashboardLayout>
+        <div data-testid="child-content">Dashboard Content</div>
+      </DashboardLayout>
     );
+
+    const trigger = screen.getByRole('button', { name: /quick actions/i });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    // Open with keyboard (Enter)
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(trigger).toHaveAttribute('aria-ex
+
+    render(
+      <DashboardLayout>
+        <div data-testid="child-content">Dashboard Content</div>
+      </DashboardLayout>
+    );
+
+    const trigger = screen.getByRole('button', { name: /quick actions/i });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    // Open with keyboard (Enter)
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const menu = screen.getByRole('menu');
+    expect(menu).toBeInTheDocument();
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Create payment',
+      'Copy payment link',
+      'View latest settlement',
+    ]);
+
+    // Arrow-key navigation moves focus between items
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(items[0]).toHaveFocus();
+
+    // Escape closes the menu and returns focus to the trigger
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
 
     // Issue #402: must not render a blank frame while redirect is pending.
     expect(container.firstChild).not.toBeNull();

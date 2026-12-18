@@ -1,5 +1,9 @@
 # Project
 
+## Security
+
+Please report security vulnerabilities responsibly — see [SECURITY.md](./SECURITY.md) for the supported scope, disclosure process, response SLA, and how to report privately via GitHub Security Advisories.
+
 ## Package Manager
 
 This repository uses **pnpm** exclusively. Do not use npm or yarn.
@@ -119,9 +123,7 @@ Rule of thumb: if the data comes from the API, it's `useQuery`; if it must survi
 
 - **`src/lib/api.ts`** — a single Axios instance (`NEXT_PUBLIC_API_URL`, default `http://localhost:3000/api/v1`) with:
   - a request interceptor that attaches `Authorization: Bearer <token>` from the Zustand auth store (single source of truth)
-  - a response interceptor that calls `logout()` on the auth store and redirects to `/auth/login` on `401`
-  - grouped API helpers (`authApi`, `paymentsApi`, …) rather than ad-hoc fetches scattered through components
-- **`src/lib/store.ts`** — Zustand + `persist` for auth state (`merchant`), persisted to `localStorage` under the `dupdub-auth` key. Sensitive tokens are not stored in localStorage; session tokens reside exclusively in httpOnly cookies. This is the only global client state; everything else (payment lists, analytics, etc.) is fetched per-page through `api.ts`.
+  - a
 
 ### `src/lib` overview
 
