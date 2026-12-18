@@ -177,6 +177,9 @@ Notes:
 
 ## Handsoff notes
 
+<!-- handsoff-issue-1032 -->
+- #1032: dashboard: payment list row checkbox does not select the row visually on keyboard focus
+
 <!-- handsoff-issue-1026 -->
 - #1026: dashboard: settlement amount displayed as gross not net — merchants see the wrong figure in the list
 

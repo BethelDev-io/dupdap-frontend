@@ -9,6 +9,7 @@
  * Issue #558: expired payment links render a dedicated expired state
  * Issue #817: axe-core accessibility checks (no violations above minor severity)
  * Issue #819: interactive elements expose a visible :focus-visible ring (Safari)
+ * Issue #1033: visual/snapshot coverage for the pay page QR code container
  * Issue #1044: progress steps expose aria-current='step' and descriptive aria-labels
  * Issue #1053: settlement dates render with a UTC suffix and a local-time tooltip
  * Issue #1037: deep link to wallet apps on mobile devices
@@ -327,6 +328,7 @@ describe('PayPage', () => {
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('GDESTINATIONADDRESS123')
     );
+    expect(await screen.findByText('Copied!')).toBeInTheDocument();
   });
   it('renders the settlement date with a UTC suffix and a local-time tooltip (#1053)', async () => {
     const settledAt = '2026-12-19T14:30:00.000Z';
@@ -348,5 +350,41 @@ describe('PayPage', () => {
     await screen.findByTestId('qr-code');
     const results = await axe(container);
     expect(results).toHaveNoViolations();
+  });
+
+  it('matches the QR code container snapshot (#1033)', async () => {
+    mockedGetByReference.mockResolvedValue({ data: basePayment } as never);
+    const { container } = render(<PayPage params={{ paymentId: 'ref_1' }} />);
+
+    const qr = await screen.findByTestId('qr-code');
+    const qrContainer = qr.parentElement ?? qr;
+
+    expect(qrContainer).toMatchSnapshot();
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the QR code with the correct Stellar URI (#1033)', async () => {
+    mockedGetByReference.mockResolvedValue({ data: basePayment } as never);
+    render(<PayPage params={{ paymentId: 'ref_1' }} />);
+
+    const qr = await screen.findByTestId('qr-code');
+    expect(qr).toHaveAttribute(
+      'data-value',
+      'web+stellar:pay?destination=GDESTINATIONADDRESS123&amount=100&memo=memo-123&memo_type=text'
+    );
+  });
+
+  it('shows fallback text when Stellar URI generation fails (#1033)', async () => {
+    mockedGetByReference.mockResolvedValue({
+      data: { ...basePayment, stellarDepositAddress: '' },
+    } as never);
+    render(<PayPage params={{ paymentId: 'ref_1' }} />);
+
+    await waitFor(() => expect(screen.getByText('$25.00')).toBeInTheDocument());
+
+    expect(screen.queryByTestId('qr-code')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/unable to generate.*qr|qr code.*unavailable/i)
+    ).toBeInTheDocument();
   });
 });
