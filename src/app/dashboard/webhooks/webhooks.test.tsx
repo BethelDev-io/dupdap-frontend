@@ -257,6 +257,88 @@ describe('WebhooksPage — signing secret masking (#346)', () => {
   });
 });
 
+describe('WebhooksPage — server-side validation errors (#995)', () => {
+  const fillValidForm = () => {
+    const urlInput = screen.getByLabelText(/Endpoint URL/i);
+    fireEvent.change(urlInput, {
+      target: { value: 'https://myapi.com/callback' },
+    });
+    fireEvent.click(screen.getByLabelText(/payment\.created/i));
+    return urlInput;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(webhooksApi.list).mockResolvedValue({ data: [] } as any);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('shows a field-level error message when the backend responds with 422', async () => {
+    vi.mocked(webhooksApi.create).mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          message: 'Validation failed',
+          errors: { url: ['URL must be a valid HTTPS endpoint'] },
+        },
+      },
+    });
+
+    render(<WebhooksPage />);
+    fireEvent.click(screen.getByTestId('new-webhook-button'));
+    fillValidForm();
+    fireEvent.click(screen.getByTestId('webhook-submit-button'));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('URL must be a valid HTTPS endpoint')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('shows an appropriate message when the backend responds with 400 URL already registered', async () => {
+    vi.mocked(webhooksApi.create).mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { message: 'URL already registered' },
+      },
+    });
+
+    render(<WebhooksPage />);
+    fireEvent.click(screen.getByTestId('new-webhook-button'));
+    fillValidForm();
+    fireEvent.click(screen.getByTestId('webhook-submit-button'));
+
+    await waitFor(() => {
+      expect(screen.getByText('URL already registered')).toBeInTheDocument();
+    });
+  });
+
+  it('highlights the form field when server validation fails', async () => {
+    vi.mocked(webhooksApi.create).mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          message: 'Validation failed',
+          errors: { url: ['URL must be a valid HTTPS endpoint'] },
+        },
+      },
+    });
+
+    render(<WebhooksPage />);
+    fireEvent.click(screen.getByTestId('new-webhook-button'));
+    const urlInput = fillValidForm();
+    fireEvent.click(screen.getByTestId('webhook-submit-button'));
+
+    await waitFor(() => {
+      expect(urlInput).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+});
+
 describe('WebhooksPage — select all events (#1049)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -302,5 +384,7 @@ describe('WebhooksPage — select all events (#1049)', () => {
     fireEvent.click(screen.getByLabelText(new RegExp(firstEvent, 'i')));
 
     expect(selectAll).not.toBeChecked();
+  });
+});
   });
 });

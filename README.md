@@ -177,6 +177,9 @@ Notes:
 
 ## Handsoff notes
 
+<!-- handsoff-issue-994 -->
+- #994: testing: no snapshot tests for email template renders — template regressions invisible
+
 <!-- handsoff-issue-1050 -->
 - #1050: testing: no accessibility test for the webhook creation form — ARIA labels and form association untested
 
