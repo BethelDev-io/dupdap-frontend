@@ -177,6 +177,12 @@ Notes:
 
 ## Handsoff notes
 
+<!-- handsoff-issue-1026 -->
+- #1026: dashboard: settlement amount displayed as gross not net — merchants see the wrong figure in the list
+
+<!-- handsoff-issue-1029 -->
+- #1029: dashboard: notifications preferences toggle changes are not saved until a 'Save' button is clicked — no auto-save
+
 <!-- handsoff-issue-994 -->
 - #994: testing: no snapshot tests for email template renders — template regressions invisible
 
