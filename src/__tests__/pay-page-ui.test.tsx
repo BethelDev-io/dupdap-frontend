@@ -9,6 +9,7 @@
  * Issue #558: expired payment links render a dedicated expired state
  * Issue #817: axe-core accessibility checks (no violations above minor severity)
  * Issue #819: interactive elements expose a visible :focus-visible ring (Safari)
+ * Issue #1044: progress steps expose aria-current='step' and descriptive aria-labels
  * Issue #1053: settlement dates render with a UTC suffix and a local-time tooltip
  * Issue #1037: deep link to wallet apps on mobile devices
  */
@@ -101,6 +102,28 @@ describe('PayPage', () => {
     mockedGetByReference.mockResolvedValue({ data: basePayment } as never);
     render(<PayPage params={{ paymentId: 'ref_1' }} />);
     await waitFor(() => expect(screen.getByText('$25.00')).toBeInTheDocument());
+  });
+
+  it('marks the active progress step with aria-current="step" and labels each step (#1044)', async () => {
+    mockedGetByReference.mockResolvedValue({ data: basePayment } as never);
+    render(<PayPage params={{ paymentId: 'ref_1' }} />);
+
+    await waitFor(() => expect(screen.getByText('$25.00')).toBeInTheDocument());
+
+    const steps = screen.getAllByRole('listitem');
+    expect(steps.length).toBeGreaterThan(0);
+
+    // Every step exposes a descriptive aria-label.
+    for (const step of steps) {
+      expect(step).toHaveAttribute('aria-label');
+      expect(step.getAttribute('aria-label')?.trim().length).toBeGreaterThan(0);
+    }
+
+    // Exactly one step is the current step.
+    const currentSteps = steps.filter(
+      (step) => step.getAttribute('aria-current') === 'step'
+    );
+    expect(currentSteps).toHaveLength(1);
   });
 
   it('builds the expected web+stellar URI for the QR code', async () => {
@@ -305,7 +328,6 @@ describe('PayPage', () => {
       expect(writeText).toHaveBeenCalledWith('GDESTINATIONADDRESS123')
     );
   });
-
   it('renders the settlement date with a UTC suffix and a local-time tooltip (#1053)', async () => {
     const settledAt = '2026-12-19T14:30:00.000Z';
     mockedGetByReference.mockResolvedValue({
