@@ -56,8 +56,26 @@ jobs:
         env:
           ANALYZE: 'true'
 
+      - name: Save bundle stats artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-stats
+          path: .next/analyze
+          if-no-files-found: warn
+
       - name: Test
         run: npm test -- --run
+
+  bundle-size:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
   e2e:
     runs-on: ubuntu-latest

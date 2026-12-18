@@ -9,6 +9,7 @@
  * Issue #558: expired payment links render a dedicated expired state
  * Issue #817: axe-core accessibility checks (no violations above minor severity)
  * Issue #819: interactive elements expose a visible :focus-visible ring (Safari)
+ * Issue #1053: settlement dates render with a UTC suffix and a local-time tooltip
  * Issue #1037: deep link to wallet apps on mobile devices
  */
 import {
@@ -296,13 +297,26 @@ describe('PayPage', () => {
     render(<PayPage params={{ paymentId: 'ref_1' }} />);
 
     const addressCopy = await screen.findByRole('button', {
-      name: /copy stellar deposit address/i,
+      name: /copy deposit address/i,
     });
     fireEvent.click(addressCopy);
 
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('GDESTINATIONADDRESS123')
     );
+  });
+
+  it('renders the settlement date with a UTC suffix and a local-time tooltip (#1053)', async () => {
+    const settledAt = '2026-12-19T14:30:00.000Z';
+    mockedGetByReference.mockResolvedValue({
+      data: { ...basePayment, status: 'settled', settledAt },
+    } as never);
+
+    render(<PayPage params={{ paymentId: 'ref_1' }} />);
+
+    const dateEl = await screen.findByTestId('settlement-date');
+    expect(dateEl.textContent).toMatch(/UTC$/);
+    expect(dateEl).toHaveAttribute('title', expect.stringMatching(/^Your time: /));
   });
 
   it('has no axe-core accessibility violations (#817)', async () => {
